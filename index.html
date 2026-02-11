@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EQ Tuner</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { background-color: #020617; color: white; font-family: system-ui, sans-serif; }
+
+        /* Slider Animations */
+        .slider-thumb { transition: bottom 0.6s cubic-bezier(0.1, 1.2, 0.3, 1), background-color 0.3s; }
+        .slider-fill { transition: height 0.6s cubic-bezier(0.1, 1.2, 0.3, 1), bottom 0.6s cubic-bezier(0.1, 1.2, 0.3, 1), background-color 0.3s; }
+
+        /* Utility to hide scrollbars */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* Custom Button Styles */
+        .btn-base {
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+            overflow: hidden;
+        }
+        .btn-base:active { transform: scale(0.98); }
+
+        /* Table Styles */
+        .peq-row:nth-child(even) { background-color: rgba(30, 41, 59, 0.3); }
+        .peq-row:hover { background-color: rgba(30, 41, 59, 0.6); }
+        th, td { white-space: nowrap; }
+
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center p-4 md:p-8">
+
+    <!-- Header -->
+    <div class="text-center mb-8">
+        <h1 class="text-4xl md:text-5xl font-black text-white mb-2 tracking-tight">
+            EQ <span id="header-accent" class="text-amber-500">TUNER</span>
+        </h1>
+        <p class="text-slate-500 text-xs font-bold uppercase tracking-[0.3em]">Native Calibration Tool</p>
+    </div>
+
+    <!-- Output Selector -->
+    <div class="w-full max-w-4xl grid grid-cols-3 gap-3 md:gap-6 mb-10" id="output-container">
+        <!-- Javascript will insert buttons here -->
+    </div>
+
+    <div class="w-full max-w-7xl grid grid-cols-1 lg:grid-cols-12 gap-8">
+
+        <!-- Left Column: Controls -->
+        <div class="lg:col-span-4 flex flex-col gap-6">
+            <!-- Styles Group -->
+            <div class="bg-slate-900/50 border border-slate-800 rounded-2xl p-5 shadow-lg">
+                <h3 class="text-xs font-bold text-slate-500 uppercase tracking-widest mb-4 flex items-center gap-2">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>
+                    Listening Styles
+                </h3>
+                <div class="grid grid-cols-2 gap-2" id="styles-container"></div>
+            </div>
+
+            <!-- Genres Group -->
+            <div class="bg-slate-900/50 border border-slate-800 rounded-2xl p-5 shadow-lg">
+                <h3 class="text-xs font-bold text-slate-500 uppercase tracking-widest mb-4 flex items-center gap-2">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13M9 9l12-2M6 18a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 16a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/></svg>
+                    Music Genres
+                </h3>
+                <div class="grid grid-cols-2 gap-2" id="genres-container"></div>
+            </div>
+        </div>
+
+        <!-- Right Column: Visualizer -->
+        <div class="lg:col-span-8">
+            <div class="w-full bg-slate-900 rounded-3xl border border-slate-700 p-6 md:p-10 shadow-2xl relative overflow-hidden min-h-[600px] flex flex-col">
+
+                <!-- Dynamic Backgrounds -->
+                <div id="bg-glow" class="absolute top-0 left-0 w-full h-1 opacity-60 transition-colors duration-500"></div>
+                <div id="bg-blob" class="absolute -top-40 -right-40 w-96 h-96 rounded-full blur-3xl pointer-events-none opacity-5 transition-colors duration-500"></div>
+
+                <!-- Info Panel -->
+                <div class="mb-6 relative z-10 flex-shrink-0">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 id="preset-name" class="text-3xl font-bold text-white">Loading...</h2>
+                        <span id="mode-badge" class="px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider border transition-colors duration-300">
+                            Mode
+                        </span>
+                    </div>
+                    <div class="flex flex-col gap-3">
+                        <div class="flex gap-3 border-l-2 border-slate-700 pl-4">
+                            <svg id="info-icon" class="mt-1 text-slate-500 shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                            <p id="preset-desc" class="text-slate-300 text-sm leading-relaxed">Select a preset to begin.</p>
+                        </div>
+                        <!-- Science & Tweaks Section -->
+                        <div class="flex gap-3 border-l-2 border-slate-800 pl-4 mt-2">
+                             <svg class="mt-1 text-slate-600 shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12h20"/><path d="M12 2v20"/><circle cx="12" cy="12" r="4"/></svg>
+                             <div>
+                                 <h4 class="text-[10px] uppercase font-bold text-slate-500 tracking-wider mb-1">Science & Tweaks</h4>
+                                 <p id="science-text" class="text-slate-400 text-xs italic leading-relaxed">Adjustments applied.</p>
+                             </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- View Toggle -->
+                <div class="relative z-10 flex justify-center mb-8">
+                    <div class="bg-slate-950 p-1 rounded-lg flex gap-1 border border-slate-800">
+                        <button id="btn-graphic" class="px-4 py-1.5 text-xs font-bold uppercase tracking-wider rounded-md transition-all duration-200" onclick="switchView('graphic')">Graphic</button>
+                        <button id="btn-parametric" class="px-4 py-1.5 text-xs font-bold uppercase tracking-wider rounded-md transition-all duration-200 text-slate-500 hover:text-slate-300" onclick="switchView('parametric')">Parametric</button>
+                    </div>
+                </div>
+
+                <!-- CONTENT AREA -->
+                <div class="relative z-10 flex-grow flex flex-col justify-end">
+                    
+                    <!-- GRAPHIC EQ (SLIDERS) -->
+                    <div class="grid grid-cols-7 gap-2 md:gap-4 h-64 items-end" id="sliders-row">
+                        <!-- Sliders injected here -->
+                    </div>
+
+                    <!-- PARAMETRIC EQ (CURVE & TABLE) -->
+                    <div id="parametric-container" class="hidden w-full h-full flex flex-col gap-4">
+                        
+                        <!-- Canvas Container -->
+                        <div class="w-full bg-slate-950 rounded-xl border border-slate-800 relative h-48 overflow-hidden">
+                            <canvas id="eq-canvas" class="w-full h-full block"></canvas>
+                        </div>
+
+                        <!-- Data Table -->
+                        <!-- Fixed overflow-x-auto to ensure Type column is never cut off -->
+                        <div class="w-full overflow-x-auto rounded-xl border border-slate-800 bg-slate-950/30">
+                            <table class="w-full text-left text-sm min-w-[500px]">
+                                <thead class="bg-slate-900/80 text-xs uppercase font-bold text-slate-500">
+                                    <tr>
+                                        <th class="px-4 py-3">Band</th>
+                                        <th class="px-4 py-3">Type</th>
+                                        <th class="px-4 py-3">Freq</th>
+                                        <th class="px-4 py-3">Gain</th>
+                                        <th class="px-4 py-3">Q</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="peq-table-body" class="text-slate-300 font-mono">
+                                    <!-- Rows injected here -->
+                                </tbody>
+                            </table>
+                        </div>
+                        <p class="text-center text-[10px] text-slate-600 uppercase tracking-wider">Settings for Eversolo DMP-A6 (PEQ)</p>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        // --- DATA ---
+        const CONFIG = {
+            lcd2c: { id:'lcd2c', name:"Audeze LCD-2C", icon:"🎧", color:"#f59e0b" },
+            arya: { id:'arya', name:"Arya Stealth", icon:"🎧", color:"#22d3ee" }, 
+            stereo: { id:'stereo', name:"Def Tech DM60", icon:"🔊", color:"#10b981" }
+        };
+
+        const PRESETS = {
+            // Calibration
+            neutral: { 
+                name: "Stock / Neutral", 
+                desc: { lcd2c:"Restores mids/air.", arya:"Tames 3k peak.", stereo:"Balanced room." }, 
+                science: {
+                    lcd2c: "LCD-2Cs are naturally dark with recessed upper-mids. This boosts 4k to restore vocal presence. Tweak: Boost 8k if it still feels too 'veiled'.",
+                    arya: "Arya Stealth has forward upper-mids (3k). We slightly cut 2k and 4k to reduce glare. Tweak: Cut 4k further if female vocals are shouty.",
+                    stereo: "Aims for a flat room response, accounting for typical wall reflections. Tweak: Boost 64Hz if your room has a bass null."
+                },
+                vals: {64:[0,0.5,0],125:[0,0,-1.5],250:[0,0,0],500:[0,0,0.5],'2k':[0.5,-1,-1],'4k':[2.5,-1.5,-1],'8k':[1.5,-2,0]} 
+            },
+            // Styles
+            warmth: { 
+                name: "Fuller Bass", 
+                desc: { lcd2c:"Thickens low end.", arya:"Adds body.", stereo:"Tube warmth." }, 
+                science: {
+                    lcd2c: "Emphasizes the LCD-2C's legendary lush lower-mids. Tweak: Cut 250Hz if male vocals sound too muddy.",
+                    arya: "Adds weight to the fast, ethereal planar driver. Tweak: Boost 125Hz to add more 'meat' to the bones.",
+                    stereo: "Simulates a warm tube amplifier sound in your room. Tweak: Cut 125Hz if your speakers are too close to corners (boundary gain)."
+                },
+                vals: {64:[1.5,3,1],125:[2,2,1.5],250:[1,1,1],500:[0,0,0],'2k':[-1,-1.5,-1],'4k':[-1,-2.5,-2],'8k':[0,-3,-2]} 
+            },
+            energetic: { 
+                name: "Energetic", 
+                desc: { lcd2c:"Vocals closer.", arya:"Aggressive.", stereo:"Live concert." }, 
+                science: {
+                    lcd2c: "Wakes up the laid-back Audeze driver with a V-shape. Tweak: Boost 8k for more cymbal 'air'.",
+                    arya: "Leans into the Stealth's speed and detail. Tweak: Cut 4k if the treble becomes fatiguing over time.",
+                    stereo: "Simulates a live PA system with punchy kick and crisp highs. Tweak: Boost 64Hz for more chest thump."
+                },
+                vals: {64:[0.5,1.5,0.5],125:[0,0.5,0],250:[-1,0,-1],500:[0,-1,0],'2k':[1,0,0.5],'4k':[1.5,0,0.5],'8k':[2,0,1]} 
+            },
+            crisp: { 
+                name: "Crisp Detail", 
+                desc: { lcd2c:"Max clarity.", arya:"Detail w/o hiss.", stereo:"Vocal focus." }, 
+                science: {
+                    lcd2c: "Counteracts the dark signature by cutting mud (500Hz) and boosting air. Tweak: Lower 8k if it sounds artificial.",
+                    arya: "Focuses on micro-detail. Tweak: Lower 4k if you hear sibilance ('ss' sounds).",
+                    stereo: "Removes room bloat for critical listening. Tweak: Cut 250Hz if the soundstage feels congested."
+                },
+                vals: {64:[0,0,0],125:[-1,-0.5,-2],250:[0,-1,-1],500:[-2.5,-1,-1],'2k':[0,-0.5,0],'4k':[1.5,0,-1],'8k':[2.5,-1.5,0]} 
+            },
+            smooth: { 
+                name: "Smooth", 
+                desc: { lcd2c:"Anti-shout.", arya:"De-Esser.", stereo:"Late night lounge." }, 
+                science: {
+                    lcd2c: "Makes the LCD-2C incredibly buttery by softening the presence region. Tweak: Boost 2k slightly if vocals get lost.",
+                    arya: "Aggressively tames the planar 'shimmer' for poorly mastered tracks. Tweak: Boost 8k if it sounds too dark/suffocated.",
+                    stereo: "Relaxed background listening style. Tweak: Boost 64Hz to keep the beat audible at low volumes."
+                },
+                vals: {64:[0.5,1.5,0.5],125:[0.5,1,0.5],250:[0,0.5,0],500:[0,0,0],'2k':[-3.5,-2.5,-2],'4k':[-1,-4,-2],'8k':[1,-3,-3]} 
+            },
+            latenight: { 
+                name: "Late Night", 
+                desc: { lcd2c:"Loudness contour.", arya:"Low vol fullness.", stereo:"Low vol clarity." }, 
+                science: {
+                    lcd2c: "Compensates for the Fletcher-Munson curve (bass sounds quieter at low volume). Tweak: Boost 64Hz for more rumble.",
+                    arya: "Maintains fullness when listening quietly. Tweak: Boost 2k to keep dialogue/vocals clear.",
+                    stereo: "Night mode. Tweak: Cut 64Hz/125Hz if bass is traveling through walls to neighbors."
+                },
+                vals: {64:[2.5,3,1.5],125:[1.5,1.5,0.5],250:[0.5,0.5,0.5],500:[0,0,0],'2k':[-1,-1,-1],'4k':[1,-1,-1],'8k':[2.5,0.5,0]} 
+            },
+            theater: { 
+                name: "Theater", 
+                desc: { lcd2c:"Rumble/dialogue.", arya:"Cinematic.", stereo:"Blockbuster." }, 
+                science: {
+                    lcd2c: "Heavy sub-bass boost for explosions, vocal boost for dialogue. Tweak: Cut 64Hz if the driver distorts.",
+                    arya: "Leverages the massive soundstage for immersion. Tweak: Cut 4k if glass breaking sounds are too sharp.",
+                    stereo: "Movie theater curve. Tweak: Boost 2k if you can't hear what actors are saying."
+                },
+                vals: {64:[2.5,3,2],125:[1,1.5,0.5],250:[0,0.5,0],500:[-2,-1,-1],'2k':[1,0,1],'4k':[1.5,-1,0],'8k':[2,0,1]} 
+            },
+            // Genres
+            classicrock: { 
+                name: "Classic Rock", 
+                desc: { lcd2c:"Groove mode.", arya:"Vintage warmth.", stereo:"70s Hi-Fi." }, 
+                science: {
+                    lcd2c: "Enhances the analog warmth of 70s recordings. Tweak: Boost 4k for more electric guitar bite.",
+                    arya: "Fills in the 'thinness' of older rock mixes. Tweak: Boost 250Hz if the snare drum lacks body.",
+                    stereo: "Retro Hi-Fi sound. Tweak: Boost 125Hz for that classic floor-standing speaker warmth."
+                },
+                vals: {64:[1,1.5,0.5],125:[1.5,2.5,1.5],250:[0.5,1.5,0.5],500:[-1.5,-0.5,-1],'2k':[-3.5,-2,-2],'4k':[0,-2,-1],'8k':[1.5,-1.5,0.5]} 
+            },
+            pop: { 
+                name: "Pop", 
+                desc: { lcd2c:"V-Shape.", arya:"Bass boost.", stereo:"Radio ready." }, 
+                science: {
+                    lcd2c: "Fun V-shape tuning. Tweak: Cut 500Hz further to separate vocals from the beat.",
+                    arya: "Clean sub-bass boost with clear vocals. Tweak: Lower 8k if high-hats are annoying.",
+                    stereo: "Radio-ready curve. Tweak: Boost 64Hz for more impact on the drop."
+                },
+                vals: {64:[1.5,2.5,1],125:[0.5,1,0],250:[-1,0,-1],500:[-1,-1,0],'2k':[0,-0.5,-1],'4k':[1,-1,-1],'8k':[2,0,0.5]} 
+            },
+            metal: { 
+                name: "Metal", 
+                desc: { lcd2c:"Impact/Anti-shout.", arya:"Bass slam.", stereo:"Double-kick." }, 
+                science: {
+                    lcd2c: "Scoops mids to separate fast guitars. Tweak: Boost 2k if the vocalist is buried.",
+                    arya: "Controls the Stealth's brightness for distorted guitars. Tweak: Cut 4k if solos are piercing.",
+                    stereo: "Double-kick focus. Tweak: Cut 125Hz to stop the bass guitar from muddying the kick drum."
+                },
+                vals: {64:[2,3,2],125:[1,1.5,0],250:[0,0.5,0],500:[-2,-1,-1],'2k':[-3,-2.5,-3],'4k':[0.5,-2,0],'8k':[2,-1,0.5]} 
+            },
+            stoner: { 
+                name: "Stoner Metal", 
+                desc: { lcd2c:"Wall of fuzz.", arya:"Thick.", stereo:"Warm & Heavy." }, 
+                science: {
+                    lcd2c: "Maximizes the wall-of-sound fuzz. Tweak: Cut 64Hz if it gets too boomy.",
+                    arya: "Thickens the planar sound considerably. Tweak: Boost 125Hz for more 'sludge'.",
+                    stereo: "Doom mode. Tweak: Cut 64Hz if your room starts rattling."
+                },
+                vals: {64:[1.5,2.5,1],125:[2.5,3,1],250:[1.5,2,0.5],500:[0,0.5,0.5],'2k':[-2,-2.5,-2],'4k':[-1,-3,-2],'8k':[0.5,-3,-2]} 
+            },
+            jazz: { 
+                name: "Jazz", 
+                desc: { lcd2c:"Cymbal detail.", arya:"Double bass.", stereo:"Smoke-filled room." }, 
+                science: {
+                    lcd2c: "Focuses on cymbal decay and upright bass texture. Tweak: Boost 2k for more trumpet presence.",
+                    arya: "Highlights instrument separation. Tweak: Cut 4k to smooth out brass instruments.",
+                    stereo: "Intimate club feel. Tweak: Boost 8k to hear the drummer's brush work clearly."
+                },
+                vals: {64:[0.5,1.5,0],125:[1.5,2,1],250:[0,0.5,0.5],500:[-1,0,0],'2k':[-2.5,-1.5,-1],'4k':[0.5,-2,-2],'8k':[2,-1,0.5]} 
+            },
+            acoustic: { 
+                name: "Acoustic", 
+                desc: { lcd2c:"String texture.", arya:"Natural.", stereo:"Clear vocals." }, 
+                science: {
+                    lcd2c: "Reduces bass bloat to let guitar harmonics shine. Tweak: Boost 8k for more string squeak/texture.",
+                    arya: "Natural transparency. Tweak: Boost 250Hz if the guitar body sounds too thin.",
+                    stereo: "Vocal forward. Tweak: Cut 125Hz to remove chestiness from the voice."
+                },
+                vals: {64:[0,0.5,0],125:[-2,0,-2],250:[0,0,-1],500:[-1,-1,-1],'2k':[0,0,-1],'4k':[1.5,0,-1],'8k':[2.5,0.5,0]} 
+            },
+            classical: { 
+                name: "Classical", 
+                desc: { lcd2c:"Soundstage.", arya:"Cello weight.", stereo:"Concert Hall." }, 
+                science: {
+                    lcd2c: "Attempts to widen the soundstage with air. Tweak: Boost 64Hz for pipe organ depth.",
+                    arya: "Leverages verticality. Tweak: Cut 2k if violins sound too screechy.",
+                    stereo: "Concert hall dynamics. Tweak: Boost 8k for more 'air' and room reverberation."
+                },
+                vals: {64:[0.5,1.5,0.5],125:[0,0.5,-1],250:[0,0,0],500:[0,0,0],'2k':[0.5,0,-1],'4k':[1,-1,-2],'8k':[2,0,-1]} 
+            },
+            electronic: { 
+                name: "Electronic", 
+                desc: { lcd2c:"Sub-bass party.", arya:"Bass cannon.", stereo:"Club mode." }, 
+                science: {
+                    lcd2c: "Massive sub-bass boost. Tweak: Cut 64Hz if the bass bleeds into the mids.",
+                    arya: "Showcases the planar speed in the low end. Tweak: Lower 8k if hi-hats are piercing.",
+                    stereo: "Club floor curve. Tweak: Boost 64Hz until it feels right."
+                },
+                vals: {64:[2.5,3,2.5],125:[1,1.5,0.5],250:[-1,0,-1],500:[-2,-1,-2],'2k':[-1,-1,0],'4k':[1,-0.5,0.5],'8k':[2.5,0.5,1.5]} 
+            },
+            rnb: { 
+                name: "R&B", 
+                desc: { lcd2c:"Silky vocals.", arya:"Smooth.", stereo:"Lounge vibes." }, 
+                science: {
+                    lcd2c: "Smooths out vocals while keeping the beat. Tweak: Boost 125Hz for a thicker bassline.",
+                    arya: "Silky top end. Tweak: Cut 4k to keep female vocals lush, not sharp.",
+                    stereo: "Lounge vibes. Tweak: Boost 250Hz for warmer keys/synths."
+                },
+                vals: {64:[1.5,2.5,1],125:[1.5,2,0.5],250:[0.5,1,0],500:[0,0,0],'2k':[-1.5,-1,-1],'4k':[0,-2,-1],'8k':[1.5,-1.5,-1]} 
+            },
+            rap: { 
+                name: "Rap", 
+                desc: { lcd2c:"808s.", arya:"Beat impact.", stereo:"Sub-bass." }, 
+                science: {
+                    lcd2c: "Maximizes 808 impact. Tweak: Cut 250Hz to make the vocals pop out more.",
+                    arya: "Punchy and fast. Tweak: Boost 125Hz to add warmth to the sub-bass kick.",
+                    stereo: "Trunk rattler. Tweak: Cut 64Hz if you hear port noise from your speakers."
+                },
+                vals: {64:[2.5,3,2],125:[0.5,1.5,0],250:[0,0,-1],500:[-1,-1,-1],'2k':[1,0,0],'4k':[0.5,-1,-1],'8k':[1.5,-1,0]} 
+            },
+            country: { 
+                name: "Country", 
+                desc: { lcd2c:"Twang.", arya:"Body.", stereo:"Vocal forward." }, 
+                science: {
+                    lcd2c: "Highlights the 'twang' region (2k). Tweak: Boost 125Hz for male vocal weight.",
+                    arya: "Adds body to acoustic guitars. Tweak: Boost 250Hz if it sounds too thin/metallic.",
+                    stereo: "Vocal forward. Tweak: Boost 4k slightly for more steel guitar presence."
+                },
+                vals: {64:[0.5,1,0.5],125:[1,2,0],250:[1,1,0.5],500:[-1,0,-1],'2k':[1,-0.5,-1],'4k':[1.5,-1,-1],'8k':[1,-1,0]} 
+            },
+            funk: { 
+                name: "Funk & Soul", 
+                desc: { lcd2c:"Bass guitar.", arya:"Groove.", stereo:"Tight bass." }, 
+                science: {
+                    lcd2c: "Focuses on tight bass and rhythm. Tweak: Boost 4k for more bass guitar 'slap'.",
+                    arya: "Groove focus. Tweak: Cut 8k slightly if the brass section is too hot.",
+                    stereo: "Punchy mid-bass. Tweak: Boost 125Hz for a fatter groove."
+                },
+                vals: {64:[1,2,1],125:[2,2.5,1],250:[0,0.5,0],500:[-1,-1,-1],'2k':[0,-1,-1],'4k':[1.5,0,-1],'8k':[1.5,-0.5,0.5]} 
+            },
+            reggae: { 
+                name: "Reggae", 
+                desc: { lcd2c:"Earth shaking.", arya:"Warmth.", stereo:"Max warmth." }, 
+                science: {
+                    lcd2c: "Dominant low frequencies. Tweak: Boost 4k if the guitar skank gets lost in the bass.",
+                    arya: "Very warm tune. Tweak: Boost 64Hz to max (+3) if you want more pressure.",
+                    stereo: "Max warmth. Tweak: Cut 125Hz if the room boom becomes overwhelming."
+                },
+                vals: {64:[2.5,3,2],125:[2.5,3,1.5],250:[0.5,1.5,0.5],500:[0,0,0],'2k':[-1,-2,-1],'4k':[-1,-3,-2],'8k':[0.5,-3,-2]} 
+            }
+        };
+
+        // --- STATE ---
+        let currentOutput = 'lcd2c';
+        let currentPreset = 'neutral';
+        let currentView = 'graphic'; // 'graphic' or 'parametric'
+
+        // --- DOM ELEMENTS ---
+        const els = {
+            headerAccent: document.getElementById('header-accent'),
+            outputContainer: document.getElementById('output-container'),
+            stylesContainer: document.getElementById('styles-container'),
+            genresContainer: document.getElementById('genres-container'),
+            presetName: document.getElementById('preset-name'),
+            presetDesc: document.getElementById('preset-desc'),
+            scienceText: document.getElementById('science-text'),
+            modeBadge: document.getElementById('mode-badge'),
+            infoIcon: document.getElementById('info-icon'),
+            bgGlow: document.getElementById('bg-glow'),
+            bgBlob: document.getElementById('bg-blob'),
+            slidersRow: document.getElementById('sliders-row'),
+            parametricContainer: document.getElementById('parametric-container'),
+            peqTableBody: document.getElementById('peq-table-body'),
+            btnGraphic: document.getElementById('btn-graphic'),
+            btnParametric: document.getElementById('btn-parametric'),
+            canvas: document.getElementById('eq-canvas')
+        };
+
+        // --- HELPERS ---
+        function createSliders() {
+            const freqs = ['64','125','250','500','2k','4k','8k'];
+            const zeroPosCss = 66.666;
+
+            els.slidersRow.innerHTML = freqs.map(freq => `
+                <div class="slider-container flex flex-col items-center w-full h-full justify-end" id="slider-${freq}">
+                    <span class="text-[10px] font-bold uppercase tracking-widest mb-3 text-slate-500">${freq.replace('k', 'k').replace(/^[0-9]+$/, '$&')}</span>
+                    <div class="relative w-full flex-grow flex justify-center mb-2">
+                        <div class="w-1.5 h-full bg-slate-800 rounded-full relative overflow-hidden">
+                            <div class="absolute w-full h-[2px] bg-slate-700 z-0" style="bottom: ${zeroPosCss}%; transform: translateY(50%);"></div>
+                            <div class="slider-fill absolute left-0 w-full bg-slate-600 rounded-full z-0" style="bottom: ${zeroPosCss}%; height: 0%;"></div>
+                        </div>
+                        <div class="slider-thumb absolute left-1/2 -translate-x-1/2 w-8 h-4 rounded shadow-lg border border-slate-600 z-10 cursor-grab" 
+                             style="bottom: ${zeroPosCss}%;">
+                             <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-4 h-[1px] bg-black/20"></div>
+                        </div>
+                    </div>
+                    <div class="val-box flex items-center justify-center w-full max-w-[40px] py-1 rounded border border-slate-800 bg-slate-900/80 mt-1">
+                        <span class="val-text text-xs font-mono font-bold">0</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // --- PROFESSIONAL AUDIO MATH (RBJ COOKBOOK) ---
+        function getFilterResponse(type, f, f0, dbGain, Q) {
+            if (dbGain === 0) return 0;
+
+            const A = Math.pow(10, dbGain / 40);
+            const w0 = 2 * Math.PI * f0 / 48000;
+            const w = 2 * Math.PI * f / 48000;
+            const cosw0 = Math.cos(w0);
+            const alpha = Math.sin(w0) / (2 * Q);
+            
+            let b0, b1, b2, a0, a1, a2;
+
+            if (type === 'LowShelf') {
+                b0 = A * ((A + 1) - (A - 1) * cosw0 + 2 * Math.sqrt(A) * alpha);
+                b1 = 2 * A * ((A - 1) - (A + 1) * cosw0);
+                b2 = A * ((A + 1) - (A - 1) * cosw0 - 2 * Math.sqrt(A) * alpha);
+                a0 = (A + 1) + (A - 1) * cosw0 + 2 * Math.sqrt(A) * alpha;
+                a1 = -2 * ((A - 1) + (A + 1) * cosw0);
+                a2 = (A + 1) + (A - 1) * cosw0 - 2 * Math.sqrt(A) * alpha;
+            } 
+            else if (type === 'HighShelf') {
+                b0 = A * ((A + 1) + (A - 1) * cosw0 + 2 * Math.sqrt(A) * alpha);
+                b1 = -2 * A * ((A - 1) + (A + 1) * cosw0);
+                b2 = A * ((A + 1) + (A - 1) * cosw0 - 2 * Math.sqrt(A) * alpha);
+                a0 = (A + 1) - (A - 1) * cosw0 + 2 * Math.sqrt(A) * alpha;
+                a1 = 2 * ((A - 1) - (A + 1) * cosw0);
+                a2 = (A + 1) - (A - 1) * cosw0 - 2 * Math.sqrt(A) * alpha;
+            } 
+            else { // Peak
+                b0 = 1 + alpha * A;
+                b1 = -2 * cosw0;
+                b2 = 1 - alpha * A;
+                a0 = 1 + alpha / A;
+                a1 = -2 * cosw0;
+                a2 = 1 - alpha / A;
+            }
+
+            // Normalize
+            b0 /= a0; b1 /= a0; b2 /= a0; a1 /= a0; a2 /= a0;
+
+            // Magnitude Calculation
+            const num = b0*b0 + b1*b1 + b2*b2 + 2*(b0*b1 + b1*b2)*Math.cos(w) + 2*b0*b2*Math.cos(2*w);
+            const den = 1 + a1*a1 + a2*a2 + 2*(a1 + a1*a2)*Math.cos(w) + 2*a2*Math.cos(2*w);
+            
+            return 10 * Math.log10(num / den);
+        }
+
+        function getBandConfig(index) {
+            // Configuration for Eversolo DMP-A6 Style
+            if (index === 0) return { type: 'LowShelf', q: 0.71 }; // 64Hz
+            if (index === 6) return { type: 'HighShelf', q: 0.71 }; // 8kHz
+            return { type: 'Peak', q: 1.41 };
+        }
+
+        function calculatePreamp(preset, idx) {
+            const freqs = [64, 125, 250, 500, 2000, 4000, 8000];
+            const keys = ['64','125','250','500','2k','4k','8k'];
+            
+            let hasBoost = false;
+            keys.forEach(k => {
+                if((preset.vals[k][idx] || 0) > 0) hasBoost = true;
+            });
+            if(!hasBoost) return 0;
+
+            let maxDb = 0;
+            for(let f=20; f<=20000; f*=1.05) { 
+                let total = 0;
+                freqs.forEach((f0, i) => {
+                   const gain = preset.vals[keys[i]][idx] || 0;
+                   const config = getBandConfig(i);
+                   total += getFilterResponse(config.type, f, f0, gain, config.q);
+                });
+                if(total > maxDb) maxDb = total;
+            }
+            
+            return -(Math.ceil(maxDb * 10) / 10);
+        }
+
+        // --- RENDER ---
+        function renderOutputs() {
+            els.outputContainer.innerHTML = Object.values(CONFIG).map(out => {
+                const isActive = currentOutput === out.id;
+                return `
+                <div class="btn-base relative p-4 rounded-xl border-2 flex flex-col items-center gap-3 ${isActive ? 'bg-slate-900' : 'bg-slate-900/40 opacity-70'}"
+                     style="border-color: ${isActive ? out.color : '#1e293b'}; box-shadow: ${isActive ? '0 0 20px '+out.color+'33' : 'none'}"
+                     onclick="switchOutput('${out.id}')">
+                    <div class="text-2xl" style="color: ${isActive ? out.color : '#64748b'}">${out.icon}</div>
+                    <div class="font-bold text-xs md:text-sm ${isActive ? 'text-white' : 'text-slate-400'}">${out.name}</div>
+                    ${isActive ? `<div class="absolute top-0 left-0 w-full h-1" style="background:${out.color}"></div>` : ''}
+                </div>`;
+            }).join('');
+        }
+
+        function renderPresets() {
+            const styleKeys = ['warmth', 'energetic', 'crisp', 'smooth', 'latenight', 'theater'];
+            const genreKeys = Object.keys(PRESETS).filter(k => k !== 'neutral' && !styleKeys.includes(k));
+
+            const createBtn = (key) => {
+                const isActive = currentPreset === key;
+                const color = CONFIG[currentOutput].color;
+                return `
+                <div class="btn-base px-3 py-3 rounded-lg text-sm font-medium text-left border"
+                     style="background-color: ${isActive ? '#1e293b' : 'transparent'}; 
+                            border-color: ${isActive ? color+'40' : 'transparent'};
+                            border-left: ${isActive ? '4px solid '+color : '1px solid transparent'};
+                            color: ${isActive ? 'white' : '#94a3b8'}"
+                     onclick="switchPreset('${key}')">
+                    ${PRESETS[key].name}
+                </div>`;
+            };
+
+            els.stylesContainer.innerHTML = styleKeys.map(createBtn).join('');
+            els.genresContainer.innerHTML = genreKeys.map(createBtn).join('');
+        }
+
+        function renderParametricTable(preset, idx, color) {
+            const freqs = ['64','125','250','500','2k','4k','8k'];
+            
+            const preampVal = calculatePreamp(preset, idx);
+
+            const preampRow = `
+            <tr class="peq-row border-b border-slate-800/50 bg-amber-900/20">
+                <td class="px-4 py-3 text-amber-500 font-bold text-xs">PRE</td>
+                <td class="px-4 py-3 text-slate-400 text-xs uppercase tracking-wide">Gain</td>
+                <td class="px-4 py-3 text-slate-400">-</td>
+                <td class="px-4 py-3 font-bold text-amber-500">${preampVal.toFixed(1)} dB</td>
+                <td class="px-4 py-3 text-slate-400">-</td>
+            </tr>`;
+            
+            const bandRows = freqs.map((key, i) => {
+                const freqLabel = key.replace('k', '000').replace(/[^0-9]/g, '');
+                const val = preset.vals[key][idx] || 0;
+                const config = getBandConfig(i);
+                
+                const isBoost = val > 0;
+                const isCut = val < 0;
+                const valColor = isBoost ? color : (isCut ? '#f43f5e' : '#94a3b8');
+                
+                const typeLabel = config.type === 'LowShelf' ? 'Low Shelf' : 
+                                  config.type === 'HighShelf' ? 'High Shelf' : 'Peak';
+                
+                const typeColor = config.type.includes('Shelf') ? 'text-indigo-400' : 'text-slate-300';
+
+                return `
+                <tr class="peq-row border-b border-slate-800/50 transition-colors">
+                    <td class="px-4 py-3 text-slate-500 font-bold text-xs">${i+1}</td>
+                    <td class="px-4 py-3 ${typeColor} text-xs uppercase tracking-wide font-medium">${typeLabel}</td>
+                    <td class="px-4 py-3">${freqLabel} Hz</td>
+                    <td class="px-4 py-3 font-bold" style="color:${valColor}">${val > 0 ? '+' : ''}${val.toFixed(1)} dB</td>
+                    <td class="px-4 py-3 text-slate-400">${config.q}</td>
+                </tr>
+                `;
+            }).join('');
+
+            els.peqTableBody.innerHTML = preampRow + bandRows;
+        }
+
+        function drawEQCurve(config, preset, idx) {
+            const ctx = els.canvas.getContext('2d');
+            const w = els.canvas.width = els.canvas.offsetWidth;
+            const h = els.canvas.height = els.canvas.offsetHeight;
+            const freqsStr = ['64','125','250','500','2k','4k','8k'];
+            const freqNums = [64, 125, 250, 500, 2000, 4000, 8000];
+            
+            const filters = freqNums.map((f, i) => {
+                const conf = getBandConfig(i);
+                return { type: conf.type, f: f, g: preset.vals[freqsStr[i]][idx] || 0, q: conf.q };
+            });
+
+            ctx.clearRect(0, 0, w, h);
+
+            ctx.strokeStyle = '#334155'; // slate-700
+            ctx.lineWidth = 1;
+            ctx.font = '10px monospace';
+            ctx.fillStyle = '#64748b'; // slate-500
+
+            const maxDb = 9;
+            const yZero = h / 2;
+            const pxPerDb = h / (maxDb * 2);
+
+            [6, 3, 0, -3, -6].forEach(db => {
+                const y = yZero - (db * pxPerDb);
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(w, y);
+                ctx.stroke();
+                if(db !== 0) ctx.fillText((db>0?'+':'')+db, 5, y - 2);
+            });
+            ctx.fillText('0 dB', 5, yZero - 2);
+
+            const minF = 20;
+            const maxF = 20000;
+            const logMin = Math.log(minF);
+            const logMax = Math.log(maxF);
+            const scaleX = w / (logMax - logMin);
+
+            [64, 125, 250, 500, 1000, 2000, 4000, 8000, 16000].forEach(f => {
+                const x = (Math.log(f) - logMin) * scaleX;
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, h);
+                ctx.stroke();
+                const label = f >= 1000 ? (f/1000)+'k' : f;
+                ctx.fillText(label, x + 2, h - 5);
+            });
+
+            ctx.beginPath();
+            ctx.strokeStyle = config.color;
+            ctx.lineWidth = 3;
+            ctx.lineJoin = 'round';
+
+            for(let x = 0; x < w; x++) {
+                const f = Math.exp((x / scaleX) + logMin);
+                let totalDb = 0;
+                filters.forEach(filt => {
+                    totalDb += getFilterResponse(filt.type, f, filt.f, filt.g, filt.q);
+                });
+                const y = yZero - (totalDb * pxPerDb);
+                if(x === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+
+            ctx.lineTo(w, yZero);
+            ctx.lineTo(0, yZero);
+            ctx.fillStyle = config.color + '22';
+            ctx.fill();
+        }
+
+        // --- LOGIC ---
+        window.switchOutput = (id) => {
+            currentOutput = id;
+            currentPreset = 'neutral';
+            updateUI();
+        };
+
+        window.switchPreset = (key) => {
+            currentPreset = key;
+            updateUI();
+        };
+
+        window.switchView = (mode) => {
+            currentView = mode;
+            updateUI();
+        };
+
+        function updateUI() {
+            renderOutputs(); 
+            renderPresets(); 
+
+            const config = CONFIG[currentOutput];
+            const preset = PRESETS[currentPreset];
+            const idx = currentOutput === 'lcd2c' ? 0 : currentOutput === 'arya' ? 1 : 2;
+
+            els.headerAccent.style.color = config.color;
+            els.presetName.textContent = preset.name;
+            els.presetDesc.textContent = preset.desc[currentOutput];
+            els.scienceText.textContent = preset.science[currentOutput];
+            
+            els.modeBadge.textContent = config.name + ' Mode';
+            els.modeBadge.style.color = config.color;
+            els.modeBadge.style.borderColor = config.color;
+            els.modeBadge.style.backgroundColor = config.color + '15';
+            els.infoIcon.style.color = config.color;
+            els.bgGlow.style.background = `linear-gradient(90deg, transparent, ${config.color}, transparent)`;
+            els.bgBlob.style.background = config.color;
+
+            if(currentView === 'graphic') {
+                els.slidersRow.classList.remove('hidden');
+                els.slidersRow.classList.add('grid');
+                els.parametricContainer.classList.add('hidden');
+                
+                els.btnGraphic.style.backgroundColor = '#1e293b';
+                els.btnGraphic.style.color = 'white';
+                els.btnParametric.style.backgroundColor = 'transparent';
+                els.btnParametric.style.color = '#64748b';
+            } else {
+                els.slidersRow.classList.add('hidden');
+                els.slidersRow.classList.remove('grid');
+                els.parametricContainer.classList.remove('hidden');
+
+                els.btnGraphic.style.backgroundColor = 'transparent';
+                els.btnGraphic.style.color = '#64748b';
+                els.btnParametric.style.backgroundColor = '#1e293b';
+                els.btnParametric.style.color = 'white';
+                
+                renderParametricTable(preset, idx, config.color);
+                
+                requestAnimationFrame(() => {
+                   drawEQCurve(config, preset, idx);
+                });
+            }
+
+            ['64','125','250','500','2k','4k','8k'].forEach(freq => {
+                const el = document.getElementById(`slider-${freq}`);
+                const val = preset.vals[freq][idx] || 0;
+                const isBoost = val > 0.1;
+                const isCut = val < -0.1;
+
+                const minDb = -6, maxDb = 3;
+                let percent = ((val - minDb) / (maxDb - minDb)) * 100;
+                percent = Math.max(0, Math.min(100, percent));
+                const zeroPos = ((0 - minDb) / (maxDb - minDb)) * 100;
+
+                const activeColor = isCut ? '#f43f5e' : (isBoost ? config.color : '#94a3b8');
+                const thumbColor = isCut ? '#f43f5e' : (isBoost ? config.color : '#cbd5e1'); 
+
+                const thumb = el.querySelector('.slider-thumb');
+                thumb.style.bottom = `${percent}%`;
+                thumb.style.backgroundColor = thumbColor;
+                thumb.style.boxShadow = (isBoost || isCut) ? `0 0 10px ${activeColor}66` : 'none';
+                thumb.style.borderColor = (isBoost || isCut) ? activeColor : '#475569';
+
+                const fill = el.querySelector('.slider-fill');
+                const height = Math.abs(percent - zeroPos);
+                fill.style.height = `${height}%`;
+                fill.style.bottom = val >= 0 ? `${zeroPos}%` : `${percent}%`;
+                fill.style.backgroundColor = activeColor;
+                fill.style.opacity = (isBoost || isCut) ? '0.8' : '0.3';
+
+                const valBox = el.querySelector('.val-box');
+                valBox.style.color = (isBoost || isCut) ? 'white' : '#64748b';
+                valBox.style.borderColor = (isBoost || isCut) ? activeColor+'40' : '#1e293b';
+                el.querySelector('.val-text').textContent = (val > 0 ? '+' : '') + val;
+            });
+        }
+
+        // Init
+        createSliders();
+        updateUI();
+
+        window.addEventListener('resize', () => {
+            if(currentView === 'parametric') {
+                const config = CONFIG[currentOutput];
+                const preset = PRESETS[currentPreset];
+                const idx = currentOutput === 'lcd2c' ? 0 : currentOutput === 'arya' ? 1 : 2;
+                drawEQCurve(config, preset, idx);
+            }
+        });
+
+    </script>
+</body>
+</html>
+
+

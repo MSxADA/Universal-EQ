@@ -3,12 +3,20 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>EQ Tuner - Tinnitus Safe</title>
+    <title>EQ Tuner - Pro DSP Mode</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         body { background-color: #020617; color: white; font-family: system-ui, sans-serif; }
 
-        /* Slider Animations & Styling */
+        /* Scrollable Slider Container */
+        .sliders-wrapper {
+            display: flex;
+            gap: 0.75rem;
+            overflow-x: auto;
+            padding-bottom: 1rem;
+            scroll-snap-type: x mandatory;
+        }
+        
         .slider-container {
             display: flex;
             flex-direction: column;
@@ -16,7 +24,10 @@
             height: 100%;
             justify-content: flex-end;
             gap: 0.5rem;
+            min-width: 45px;
+            scroll-snap-align: center;
         }
+        
         .slider-track {
             width: 12px;
             height: 180px;
@@ -25,20 +36,20 @@
             position: relative;
             overflow: hidden;
         }
+        
         .slider-fill { 
             position: absolute;
-            bottom: 50%; /* Center point is 0dB */
+            bottom: 50%;
             width: 100%;
             background-color: #3b82f6;
             border-radius: 9999px;
             transition: height 0.4s cubic-bezier(0.1, 1.2, 0.3, 1), bottom 0.4s cubic-bezier(0.1, 1.2, 0.3, 1), background-color 0.3s; 
         }
 
-        /* Utility to hide scrollbars */
+        /* Utilities */
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
-        /* Custom Button Styles */
         .btn-base {
             cursor: pointer;
             transition: all 0.2s;
@@ -48,20 +59,17 @@
         }
         .btn-base:active { transform: scale(0.98); }
 
-        /* Table Styles */
         .peq-row:nth-child(even) { background-color: rgba(30, 41, 59, 0.3); }
         .peq-row:hover { background-color: rgba(30, 41, 59, 0.6); }
         th, td { white-space: nowrap; }
 
         /* Tinnitus Pulse */
         @keyframes pulse-border {
-            0% { border-color: rgba(239, 68, 68, 0.3); }
-            50% { border-color: rgba(239, 68, 68, 0.8); }
-            100% { border-color: rgba(239, 68, 68, 0.3); }
+            0% { border-color: rgba(239, 68, 68, 0.3); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); }
+            50% { border-color: rgba(239, 68, 68, 0.8); box-shadow: 0 0 10px 0 rgba(239, 68, 68, 0.2); }
+            100% { border-color: rgba(239, 68, 68, 0.3); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
         }
-        .tinnitus-active {
-            animation: pulse-border 2s infinite;
-        }
+        .tinnitus-active { animation: pulse-border 2s infinite; }
     </style>
 </head>
 <body class="min-h-screen flex flex-col items-center p-4 md:p-8">
@@ -71,39 +79,31 @@
         <h1 class="text-4xl md:text-5xl font-black text-white mb-2 tracking-tight">
             EQ <span id="header-accent" class="text-blue-500 transition-colors duration-500">TUNER</span>
         </h1>
-        <p class="text-slate-500 text-xs font-bold uppercase tracking-[0.3em]">Native Calibration Tool</p>
+        <p class="text-slate-500 text-xs font-bold uppercase tracking-[0.3em] mb-4">Pro DSP Calibration</p>
         
         <!-- Global Tinnitus Badge -->
-        <div class="absolute -right-4 md:-right-32 top-2 bg-red-950/50 border border-red-500/50 text-red-400 text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-widest flex items-center gap-2 tinnitus-active">
+        <div class="inline-flex bg-red-950/50 border border-red-500/50 text-red-400 text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-widest items-center gap-2 tinnitus-active">
             <div class="w-1.5 h-1.5 bg-red-500 rounded-full"></div>
-            7.8kHz Safety Active
+            Dual Safety Active (7.8k & 15.7k)
         </div>
     </div>
 
     <!-- Output Selector -->
-    <div class="w-full max-w-4xl grid grid-cols-3 gap-3 md:gap-6 mb-10" id="output-container">
-        <!-- Javascript will insert buttons here -->
-    </div>
+    <div class="w-full max-w-4xl grid grid-cols-3 gap-3 md:gap-6 mb-10" id="output-container"></div>
 
     <div class="w-full max-w-7xl grid grid-cols-1 lg:grid-cols-12 gap-8">
 
         <!-- Left Column: Controls -->
         <div class="lg:col-span-4 flex flex-col gap-6">
-            <!-- Styles Group -->
+            <!-- Styles -->
             <div class="bg-slate-900/50 border border-slate-800 rounded-2xl p-5 shadow-lg">
-                <h3 class="text-xs font-bold text-slate-500 uppercase tracking-widest mb-4 flex items-center gap-2">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>
-                    Listening Styles
-                </h3>
+                <h3 class="text-xs font-bold text-slate-500 uppercase tracking-widest mb-4">Listening Styles</h3>
                 <div class="grid grid-cols-2 gap-2" id="styles-container"></div>
             </div>
 
-            <!-- Genres Group -->
+            <!-- Genres -->
             <div class="bg-slate-900/50 border border-slate-800 rounded-2xl p-5 shadow-lg">
-                <h3 class="text-xs font-bold text-slate-500 uppercase tracking-widest mb-4 flex items-center gap-2">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13M9 9l12-2M6 18a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 16a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/></svg>
-                    Music Genres
-                </h3>
+                <h3 class="text-xs font-bold text-slate-500 uppercase tracking-widest mb-4">Music Genres</h3>
                 <div class="grid grid-cols-2 gap-2" id="genres-container"></div>
             </div>
         </div>
@@ -120,51 +120,46 @@
                 <div class="mb-6 relative z-10 flex-shrink-0">
                     <div class="flex items-center justify-between mb-4">
                         <h2 id="preset-name" class="text-3xl font-bold text-white">Loading...</h2>
-                        <span id="mode-badge" class="px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider border transition-colors duration-300">
-                            Mode
-                        </span>
+                        <span id="mode-badge" class="px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider border transition-colors duration-300">Mode</span>
                     </div>
                     <div class="flex flex-col gap-3">
                         <div class="flex gap-3 border-l-2 border-slate-700 pl-4">
-                            <svg id="info-icon" class="mt-1 text-slate-500 shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
                             <p id="preset-desc" class="text-slate-300 text-sm leading-relaxed">Select a preset to begin.</p>
                         </div>
-                        <!-- Science & Tweaks Section -->
                         <div class="flex gap-3 border-l-2 border-slate-800 pl-4 mt-2">
-                             <svg class="mt-1 text-slate-600 shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12h20"/><path d="M12 2v20"/><circle cx="12" cy="12" r="4"/></svg>
                              <div>
-                                 <h4 class="text-[10px] uppercase font-bold text-slate-500 tracking-wider mb-1">Science & Tweaks</h4>
-                                 <p id="science-text" class="text-slate-400 text-xs italic leading-relaxed">Adjustments applied.</p>
+                                 <h4 class="text-[10px] uppercase font-bold text-slate-500 tracking-wider mb-1">Minimalist DSP Path</h4>
+                                 <p id="science-text" class="text-slate-400 text-xs italic leading-relaxed">Applying baseline corrections.</p>
                              </div>
                         </div>
                     </div>
                 </div>
 
-                <!-- View Toggle -->
-                <div class="relative z-10 flex justify-center mb-8">
+                <!-- View Toggle & Preamp -->
+                <div class="relative z-10 flex justify-between items-center mb-6 border-b border-slate-800 pb-4">
                     <div class="bg-slate-950 p-1 rounded-lg flex gap-1 border border-slate-800">
-                        <button id="btn-graphic" class="px-4 py-1.5 text-xs font-bold uppercase tracking-wider rounded-md transition-all duration-200 bg-slate-800 text-white" onclick="switchView('graphic')">Graphic</button>
+                        <button id="btn-graphic" class="px-4 py-1.5 text-xs font-bold uppercase tracking-wider rounded-md transition-all duration-200 bg-slate-800 text-white" onclick="switchView('graphic')">15-Band Graphic</button>
                         <button id="btn-parametric" class="px-4 py-1.5 text-xs font-bold uppercase tracking-wider rounded-md transition-all duration-200 text-slate-500 hover:text-slate-300" onclick="switchView('parametric')">Parametric</button>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-[10px] text-slate-500 uppercase font-bold tracking-widest">Target Preamp</p>
+                        <p id="preamp-value" class="text-sm font-mono text-amber-400 font-bold">-0.0 dB</p>
                     </div>
                 </div>
 
                 <!-- CONTENT AREA -->
                 <div class="relative z-10 flex-grow flex flex-col justify-end">
                     
-                    <!-- GRAPHIC EQ (SLIDERS) -->
-                    <div class="grid grid-cols-7 gap-2 md:gap-4 h-56 items-end pb-4" id="sliders-row">
+                    <!-- 15-BAND GRAPHIC EQ -->
+                    <div class="sliders-wrapper no-scrollbar h-56 items-end" id="sliders-row">
                         <!-- Sliders injected by JS -->
                     </div>
 
-                    <!-- PARAMETRIC EQ (CURVE & TABLE) -->
+                    <!-- PARAMETRIC EQ -->
                     <div id="parametric-container" class="hidden w-full h-full flex flex-col gap-4">
-                        
-                        <!-- Canvas Container -->
                         <div class="w-full bg-slate-950 rounded-xl border border-slate-800 relative h-48 overflow-hidden">
                             <canvas id="eq-canvas" class="w-full h-full block"></canvas>
                         </div>
-
-                        <!-- Data Table -->
                         <div class="w-full overflow-x-auto rounded-xl border border-slate-800 bg-slate-950/30">
                             <table class="w-full text-left text-sm min-w-[500px]">
                                 <thead class="bg-slate-900/80 text-xs uppercase font-bold text-slate-500">
@@ -177,14 +172,9 @@
                                         <th class="px-4 py-3">Purpose</th>
                                     </tr>
                                 </thead>
-                                <tbody id="peq-table-body" class="text-slate-300 font-mono text-xs">
-                                    <!-- Rows injected by JS -->
-                                </tbody>
+                                <tbody id="peq-table-body" class="text-slate-300 font-mono text-xs"></tbody>
                             </table>
                         </div>
-                        <p class="text-center text-[10px] text-slate-600 uppercase tracking-wider flex justify-center items-center gap-2">
-                            <span>Settings for Eversolo DMP-A6 (PEQ)</span>
-                        </p>
                     </div>
 
                 </div>
@@ -193,180 +183,155 @@
     </div>
 
     <script>
-        // --- DATA ---
+        // --- 1. MINIMALIST PRO-MODE DATA ---
         const CONFIG = {
-            lcd2c: { id:'lcd2c', name:"Audeze LCD-2C", icon:"🎧", color:"#f59e0b" }, // Amber
-            arya: { id:'arya', name:"Arya Stealth", icon:"🎧", color:"#22d3ee" },   // Cyan
-            stereo: { id:'stereo', name:"Def Tech DM60", icon:"🔊", color:"#10b981" } // Emerald
+            lcd2c: { id:'lcd2c', name:"Audeze LCD-2C", icon:"🎧", color:"#f59e0b", 
+                     base: [{freq:3300, gain:3.5, q:1.4, type:'Peak', purp:'LCD-2C Mid Correction'}] },
+            arya: { id:'arya', name:"Arya Stealth", icon:"🎧", color:"#22d3ee", 
+                    base: [{freq:3000, gain:-2.0, q:1.4, type:'Peak', purp:'Arya Glare Reduction'}] },
+            stereo: { id:'stereo', name:"Def Tech DM60", icon:"🔊", color:"#10b981", 
+                      base: [{freq:125, gain:-1.5, q:1.0, type:'Peak', purp:'Room Mode Cut'}] }
         };
 
+        // Presets now only add 1 or 2 surgical bands to preserve phase response.
         const PRESETS = {
-            neutral: { type: 'style', name: "Stock / Neutral", desc: { lcd2c:"Restores mids/air.", arya:"Tames 3k peak.", stereo:"Balanced room." }, science: { lcd2c: "LCD-2Cs are naturally dark. This boosts 4k to restore vocal presence.", arya: "Arya Stealth has forward upper-mids (3k). We cut 2k/4k to reduce glare.", stereo: "Aims for a flat room response." }, vals: {64:[0,0.5,0],125:[0,0,-1.5],250:[0,0,0],500:[0,0,0.5],'2k':[0.5,-1,-1],'4k':[2.5,-1.5,-1],'8k':[1.5,-2,0]} },
-            warmth: { type: 'style', name: "Fuller Bass", desc: { lcd2c:"Thickens low end.", arya:"Adds body.", stereo:"Tube warmth." }, science: { lcd2c: "Emphasizes the LCD-2C's lush lower-mids.", arya: "Adds weight to the fast planar driver.", stereo: "Simulates a warm tube amplifier sound." }, vals: {64:[1.5,3,1],125:[2,2,1.5],250:[1,1,1],500:[0,0,0],'2k':[-1,-1.5,-1],'4k':[-1,-2.5,-2],'8k':[0,-3,-2]} },
-            energetic: { type: 'style', name: "Energetic", desc: { lcd2c:"Vocals closer.", arya:"Aggressive.", stereo:"Live concert." }, science: { lcd2c: "Wakes up the laid-back Audeze driver.", arya: "Leans into the Stealth's speed.", stereo: "Simulates a live PA system." }, vals: {64:[0.5,1.5,0.5],125:[0,0.5,0],250:[-1,0,-1],500:[0,-1,0],'2k':[1,0,0.5],'4k':[1.5,0,0.5],'8k':[2,0,1]} },
-            crisp: { type: 'style', name: "Crisp Detail", desc: { lcd2c:"Max clarity.", arya:"Detail w/o hiss.", stereo:"Vocal focus." }, science: { lcd2c: "Counteracts the dark signature.", arya: "Focuses on micro-detail.", stereo: "Removes room bloat for critical listening." }, vals: {64:[0,0,0],125:[-1,-0.5,-2],250:[0,-1,-1],500:[-2.5,-1,-1],'2k':[0,-0.5,0],'4k':[1.5,0,-1],'8k':[2.5,-1.5,0]} },
-            smooth: { type: 'style', name: "Smooth", desc: { lcd2c:"Anti-shout.", arya:"De-Esser.", stereo:"Late night lounge." }, science: { lcd2c: "Makes the LCD-2C incredibly buttery.", arya: "Aggressively tames planar 'shimmer'.", stereo: "Relaxed background listening style." }, vals: {64:[0.5,1.5,0.5],125:[0.5,1,0.5],250:[0,0.5,0],500:[0,0,0],'2k':[-3.5,-2.5,-2],'4k':[-1,-4,-2],'8k':[1,-3,-3]} },
-            latenight: { type: 'style', name: "Late Night", desc: { lcd2c:"Loudness contour.", arya:"Low vol fullness.", stereo:"Low vol clarity." }, science: { lcd2c: "Compensates for the Fletcher-Munson curve.", arya: "Maintains fullness quietly.", stereo: "Night mode." }, vals: {64:[2.5,3,1.5],125:[1.5,1.5,0.5],250:[0.5,0.5,0.5],500:[0,0,0],'2k':[-1,-1,-1],'4k':[1,-1,-1],'8k':[2.5,0.5,0]} },
-            theater: { type: 'style', name: "Theater", desc: { lcd2c:"Rumble/dialog.", arya:"Cinematic.", stereo:"Blockbuster." }, science: { lcd2c: "Sub-bass boost for explosions, vocal boost.", arya: "Leverages the massive soundstage.", stereo: "Movie theater curve." }, vals: {64:[2.5,3,2],125:[1,1.5,0.5],250:[0,0.5,0],500:[-2,-1,-1],'2k':[1,0,1],'4k':[1.5,-1,0],'8k':[2,0,1]} },
+            neutral: { type: 'style', name: "Neutral / Direct", desc: "No stylistic coloring. Just acoustic correction and safety.", mods: [] },
+            warmth: { type: 'style', name: "Warmth", desc: "A gentle tilt towards the lower midrange.", mods: [{freq:150, gain:2.0, q:0.6, type:'Low Shelf', purp:'Body/Warmth'}] },
+            energetic: { type: 'style', name: "Energetic", desc: "Slight V-shape for engaging listening.", mods: [{freq:85, gain:1.5, q:0.7, type:'Low Shelf', purp:'Sub Impact'}, {freq:4500, gain:1.5, q:1.0, type:'Peak', purp:'Bite'}] },
+            crisp: { type: 'style', name: "Crisp", desc: "Removes mid-bass bloom for extreme clarity.", mods: [{freq:250, gain:-2.0, q:0.8, type:'Peak', purp:'De-Mud'}] },
+            smooth: { type: 'style', name: "Smooth", desc: "Softens the presence region for fatigue-free listening.", mods: [{freq:3500, gain:-2.0, q:1.0, type:'Peak', purp:'Anti-Shout'}] },
+            latenight: { type: 'style', name: "Late Night", desc: "Fletcher-Munson correction for low volume.", mods: [{freq:64, gain:3.0, q:0.7, type:'Low Shelf', purp:'Low Vol Bass'}] },
+            theater: { type: 'style', name: "Theater", desc: "LFE boost for cinematic impact.", mods: [{freq:40, gain:4.0, q:0.7, type:'Low Shelf', purp:'LFE Rumble'}] },
             
-            classicrock: { type: 'genre', name: "Classic Rock", desc: { lcd2c:"Groove mode.", arya:"Vintage warmth.", stereo:"70s Hi-Fi." }, science: { lcd2c: "Enhances 70s recordings.", arya: "Fills in the 'thinness' of older rock.", stereo: "Retro Hi-Fi sound." }, vals: {64:[1,1.5,0.5],125:[1.5,2.5,1.5],250:[0.5,1.5,0.5],500:[-1.5,-0.5,-1],'2k':[-3.5,-2,-2],'4k':[0,-2,-1],'8k':[1.5,-1.5,0.5]} },
-            pop: { type: 'genre', name: "Pop", desc: { lcd2c:"V-Shape.", arya:"Bass boost.", stereo:"Radio ready." }, science: { lcd2c: "Fun V-shape tuning.", arya: "Clean sub-bass boost.", stereo: "Radio-ready curve." }, vals: {64:[1.5,2.5,1],125:[0.5,1,0],250:[-1,0,-1],500:[-1,-1,0],'2k':[0,-0.5,-1],'4k':[1,-1,-1],'8k':[2,0,0.5]} },
-            metal: { type: 'genre', name: "Metal (Djent)", desc: { lcd2c:"Impact/Anti-shout.", arya:"Bass slam.", stereo:"Double-kick." }, science: { lcd2c: "Scoops mids to separate fast guitars.", arya: "Controls brightness for distorted guitars.", stereo: "Double-kick focus." }, vals: {64:[2,3,2],125:[1,1.5,0],250:[0,0.5,0],500:[-2,-1,-1],'2k':[-3,-2.5,-3],'4k':[0.5,-2,0],'8k':[2,-1,0.5]} },
-            stoner: { type: 'genre', name: "Stoner Metal", desc: { lcd2c:"Wall of fuzz.", arya:"Thick.", stereo:"Warm & Heavy." }, science: { lcd2c: "Maximizes the wall-of-sound fuzz.", arya: "Thickens the planar sound considerably.", stereo: "Doom mode." }, vals: {64:[1.5,2.5,1],125:[2.5,3,1],250:[1.5,2,0.5],500:[0,0.5,0.5],'2k':[-2,-2.5,-2],'4k':[-1,-3,-2],'8k':[0.5,-3,-2]} },
-            jazz: { type: 'genre', name: "Jazz", desc: { lcd2c:"Cymbal detail.", arya:"Double bass.", stereo:"Smoke-filled room." }, science: { lcd2c: "Focuses on cymbal decay and upright bass.", arya: "Highlights instrument separation.", stereo: "Intimate club feel." }, vals: {64:[0.5,1.5,0],125:[1.5,2,1],250:[0,0.5,0.5],500:[-1,0,0],'2k':[-2.5,-1.5,-1],'4k':[0.5,-2,-2],'8k':[2,-1,0.5]} },
-            rnb: { type: 'genre', name: "R&B / Hip-Hop", desc: { lcd2c:"Smooth/Punchy.", arya:"Sub-bass.", stereo:"Deep groove." }, science: { lcd2c: "Focuses on kick punch and smooth vocals.", arya: "Highlights extreme low-end extension.", stereo: "Maximizes bass without muddying mids." }, vals: {64:[3,3.5,2.5],125:[0.5,1,0.5],250:[-1,-0.5,0],500:[-1,-1,-0.5],'2k':[0,-1,0],'4k':[1.5,-1,1],'8k':[1.5,0,1]} },
+            metal: { type: 'genre', name: "Metal (Djent)", desc: "Cleans up double kicks and gives guitars snap.", mods: [{freq:85, gain:2.5, q:0.7, type:'Low Shelf', purp:'Kick Thump'}, {freq:250, gain:-1.5, q:1.0, type:'Peak', purp:'Fast Transients'}] },
+            classicrock: { type: 'genre', name: "Classic Rock", desc: "Enhances analog thickness.", mods: [{freq:125, gain:2.0, q:0.8, type:'Peak', purp:'Analog Body'}] },
+            pop: { type: 'genre', name: "Pop", desc: "Clean bass extension without muddying vocals.", mods: [{freq:64, gain:2.0, q:0.7, type:'Low Shelf', purp:'Pop Bass'}] },
+            stoner: { type: 'genre', name: "Stoner / Doom", desc: "Maximizes thick, sludgy guitar fuzz.", mods: [{freq:120, gain:2.5, q:0.7, type:'Low Shelf', purp:'Wall of Fuzz'}] },
+            jazz: { type: 'genre', name: "Jazz", desc: "Focuses on double-bass texture.", mods: [{freq:250, gain:1.5, q:1.0, type:'Peak', purp:'Wood Texture'}] },
+            electronic: { type: 'genre', name: "Electronic", desc: "Sub-bass cannon mode.", mods: [{freq:40, gain:3.5, q:0.7, type:'Low Shelf', purp:'Sub Cannon'}] },
+            rnb: { type: 'genre', name: "R&B / Hip-Hop", desc: "Deep groove with smooth mids.", mods: [{freq:60, gain:2.5, q:0.7, type:'Low Shelf', purp:'Deep Groove'}] }
         };
 
-        const FREQUENCIES = ['64', '125', '250', '500', '2k', '4k', '8k'];
-
-        // --- STATE ---
+        const GEQ_BANDS = [25, 40, 63, 100, 160, 250, 400, 630, 1000, 1600, 2500, 4000, 6300, 10000, 16000];
+        
+        // --- 2. STATE & SAFETY ---
         let activeOutput = 'lcd2c';
         let activePreset = 'neutral';
         let currentView = 'graphic';
 
-        // --- CORE LOGIC: TINNITUS SAFETY NOTCH ---
-        const TINNITUS_FREQ = 7800;
-        const TINNITUS_GAIN = -5.0;
-        const TINNITUS_Q = 7.2;
+        const NOTCH_1 = { freq: 7800, gain: -5.0, q: 7.2, type: 'Notch', purp: "Clinical Safety" };
+        const NOTCH_2 = { freq: 15700, gain: -4.0, q: 6.0, type: 'Notch', purp: "Ultra-High Safety" };
 
-        // Extracts base EQ arrays and applies Tinnitus corrections dynamically
-        function getComputedEQ() {
-            const outIndex = Object.keys(CONFIG).indexOf(activeOutput);
-            const presetData = PRESETS[activePreset];
-            
-            let peqBands = [];
-            let graphicBands = {};
-
-            // 1. Build Base Bands
-            FREQUENCIES.forEach(freqKey => {
-                let val = presetData.vals[freqKey][outIndex];
-                let numericFreq = freqKey.includes('k') ? parseFloat(freqKey) * 1000 : parseInt(freqKey);
-                
-                // Determine filter type based on position
-                let type = 'Peak';
-                if (numericFreq <= 64) type = 'Low Shelf';
-                if (numericFreq >= 8000) type = 'High Shelf';
-                
-                // Graphic Data
-                graphicBands[freqKey] = val;
-
-                // PEQ Data
-                peqBands.push({
-                    band: peqBands.length + 1,
-                    type: type,
-                    freq: numericFreq,
-                    gain: val,
-                    q: type === 'Peak' ? 1.4 : 0.7,
-                    purpose: 'Profile Tone'
-                });
+        // --- 3. DSP ENGINE ---
+        // Calculates the mathematical sum of all PEQ bands at a specific frequency
+        function getGainAtFreq(f, bands) {
+            let total = 0;
+            bands.forEach(b => {
+                const dx = Math.log10(f) - Math.log10(b.freq);
+                if (b.type === 'Peak' || b.type === 'Notch') {
+                    const width = 0.3 / b.q;
+                    total += b.gain * Math.exp(-(dx * dx) / (width * width));
+                } else if (b.type === 'Low Shelf') {
+                    total += b.gain * (0.5 - Math.atan(dx * b.q * 10) / Math.PI);
+                } else if (b.type === 'High Shelf') {
+                    total += b.gain * (0.5 + Math.atan(dx * b.q * 10) / Math.PI);
+                }
             });
-
-            // 2. APPLY TINNITUS SAFETY
-            // For Graphic: Piggyback on the 8k slider
-            if (graphicBands['8k'] !== undefined) {
-                graphicBands['8k'] += TINNITUS_GAIN; 
-            }
-
-            // For PEQ: Inject the exact clinical notch
-            peqBands.push({
-                band: peqBands.length + 1,
-                type: 'Notch',
-                freq: TINNITUS_FREQ,
-                gain: TINNITUS_GAIN,
-                q: TINNITUS_Q,
-                purpose: 'Clinical Tinnitus Safety'
-            });
-
-            // Sort PEQ bands by frequency so they display nicely
-            peqBands.sort((a, b) => a.freq - b.freq);
-            
-            // Re-assign band numbers after sorting
-            peqBands.forEach((b, i) => b.band = i + 1);
-
-            return { peqBands, graphicBands };
+            return total;
         }
 
-        // --- UI RENDERING ---
+        function getComputedEQ() {
+            const base = CONFIG[activeOutput].base;
+            const mods = PRESETS[activePreset].mods;
+            
+            // 1. Build Pro PEQ (Minimalist)
+            let rawBands = [...base, ...mods, NOTCH_1, NOTCH_2];
+            
+            // Assign IDs and Sort
+            rawBands.sort((a, b) => a.freq - b.freq);
+            const peqBands = rawBands.map((b, i) => ({ ...b, band: i + 1 }));
 
+            // 2. Generate 15-Band GEQ by sampling the PEQ DSP curve!
+            let graphicBands = {};
+            let maxGain = 0;
+            
+            GEQ_BANDS.forEach(freq => {
+                let gain = getGainAtFreq(freq, peqBands);
+                if (gain > maxGain) maxGain = gain;
+                
+                // Format label (e.g., 1000 -> 1k)
+                let label = freq >= 1000 ? (freq/1000) + 'k' : freq.toString();
+                graphicBands[label] = { freq: freq, gain: gain };
+            });
+
+            // Calculate Preamp (prevent clipping by offsetting max gain)
+            const preamp = maxGain > 0 ? -(maxGain + 0.5) : 0;
+
+            return { peqBands, graphicBands, preamp };
+        }
+
+        // --- 4. UI RENDERING ---
         function init() {
-            // Render Output Buttons
+            // Build Outputs
             const outContainer = document.getElementById('output-container');
             Object.values(CONFIG).forEach(out => {
                 const btn = document.createElement('button');
                 btn.className = `btn-base flex flex-col items-center justify-center p-3 md:p-4 rounded-2xl border-2 transition-colors`;
                 btn.id = `out-btn-${out.id}`;
                 btn.onclick = () => setOutput(out.id);
-                btn.innerHTML = `
-                    <span class="text-2xl md:text-3xl mb-1">${out.icon}</span>
-                    <span class="text-[10px] md:text-xs font-bold uppercase tracking-wide text-slate-300">${out.name}</span>
-                `;
+                btn.innerHTML = `<span class="text-2xl md:text-3xl mb-1">${out.icon}</span><span class="text-[10px] md:text-xs font-bold uppercase tracking-wide text-slate-300">${out.name}</span>`;
                 outContainer.appendChild(btn);
             });
 
-            // Render Preset Buttons
+            // Build Presets
             const stylesContainer = document.getElementById('styles-container');
             const genresContainer = document.getElementById('genres-container');
-            
             Object.entries(PRESETS).forEach(([key, p]) => {
                 const btn = document.createElement('button');
                 btn.className = `btn-base preset-btn text-xs font-bold py-2 px-3 rounded-lg border border-slate-700 bg-slate-800/50 text-slate-400 hover:text-white hover:bg-slate-700`;
                 btn.id = `preset-btn-${key}`;
                 btn.innerText = p.name;
                 btn.onclick = () => setPreset(key);
-                
-                if (p.type === 'style') stylesContainer.appendChild(btn);
-                else genresContainer.appendChild(btn);
+                if (p.type === 'style') stylesContainer.appendChild(btn); else genresContainer.appendChild(btn);
             });
 
-            // Create Graphic EQ Sliders HTML
+            // Build 15-Band Graphic Sliders
             const slidersRow = document.getElementById('sliders-row');
-            FREQUENCIES.forEach(freq => {
+            GEQ_BANDS.forEach(freq => {
+                let label = freq >= 1000 ? (freq/1000) + 'k' : freq.toString();
                 const col = document.createElement('div');
                 col.className = 'slider-container';
                 col.innerHTML = `
-                    <span id="val-${freq}" class="text-[10px] text-slate-400 font-mono mb-1">0dB</span>
-                    <div class="slider-track">
-                        <div id="fill-${freq}" class="slider-fill"></div>
-                    </div>
-                    <span class="text-[10px] text-slate-500 font-bold mt-2">${freq}</span>
+                    <span id="val-${label}" class="text-[9px] text-slate-400 font-mono mb-1">0.0</span>
+                    <div class="slider-track"><div id="fill-${label}" class="slider-fill"></div></div>
+                    <span class="text-[9px] text-slate-500 font-bold mt-2">${label}</span>
                 `;
                 slidersRow.appendChild(col);
             });
 
-            // Set Initial State
             setOutput('lcd2c');
             setPreset('neutral');
-            
-            // Handle window resize for canvas
             window.addEventListener('resize', drawCanvas);
         }
 
         function setOutput(id) {
             activeOutput = id;
-            
-            // Update UI buttons
             Object.values(CONFIG).forEach(out => {
                 const btn = document.getElementById(`out-btn-${out.id}`);
                 if (out.id === id) {
                     btn.style.borderColor = out.color;
                     btn.style.backgroundColor = `${out.color}20`;
                 } else {
-                    btn.style.borderColor = '#1e293b'; // slate-800
+                    btn.style.borderColor = '#1e293b'; 
                     btn.style.backgroundColor = 'transparent';
                 }
             });
-
-            // Update Header Accent
-            const accent = document.getElementById('header-accent');
-            accent.style.color = CONFIG[id].color;
-
+            document.getElementById('header-accent').style.color = CONFIG[id].color;
             updateView();
         }
 
         function setPreset(id) {
             activePreset = id;
-            
-            // Update UI buttons
             document.querySelectorAll('.preset-btn').forEach(btn => {
                 btn.classList.remove('bg-white', 'text-slate-900', 'border-white');
                 btn.classList.add('bg-slate-800/50', 'text-slate-400', 'border-slate-700');
@@ -374,41 +339,25 @@
             const activeBtn = document.getElementById(`preset-btn-${id}`);
             activeBtn.classList.remove('bg-slate-800/50', 'text-slate-400', 'border-slate-700');
             activeBtn.classList.add('bg-white', 'text-slate-900', 'border-white');
-
             updateView();
         }
 
         function switchView(view) {
             currentView = view;
-            
             const btnG = document.getElementById('btn-graphic');
             const btnP = document.getElementById('btn-parametric');
             const viewG = document.getElementById('sliders-row');
             const viewP = document.getElementById('parametric-container');
 
             if (view === 'graphic') {
-                btnG.classList.replace('text-slate-500', 'text-white');
-                btnG.classList.replace('hover:text-slate-300', 'bg-slate-800');
-                btnG.classList.add('bg-slate-800');
-                
-                btnP.classList.replace('text-white', 'text-slate-500');
-                btnP.classList.replace('bg-slate-800', 'hover:text-slate-300');
-                btnP.classList.remove('bg-slate-800');
-
-                viewG.classList.remove('hidden');
-                viewP.classList.add('hidden');
+                btnG.classList.add('bg-slate-800', 'text-white'); btnG.classList.remove('text-slate-500', 'hover:text-slate-300');
+                btnP.classList.remove('bg-slate-800', 'text-white'); btnP.classList.add('text-slate-500', 'hover:text-slate-300');
+                viewG.classList.remove('hidden'); viewG.classList.add('flex'); viewP.classList.add('hidden');
             } else {
-                btnP.classList.replace('text-slate-500', 'text-white');
-                btnP.classList.replace('hover:text-slate-300', 'bg-slate-800');
-                btnP.classList.add('bg-slate-800');
-                
-                btnG.classList.replace('text-white', 'text-slate-500');
-                btnG.classList.replace('bg-slate-800', 'hover:text-slate-300');
-                btnG.classList.remove('bg-slate-800');
-
-                viewP.classList.remove('hidden');
-                viewG.classList.add('hidden');
-                drawCanvas(); // Ensure canvas is drawn when revealed
+                btnP.classList.add('bg-slate-800', 'text-white'); btnP.classList.remove('text-slate-500', 'hover:text-slate-300');
+                btnG.classList.remove('bg-slate-800', 'text-white'); btnG.classList.add('text-slate-500', 'hover:text-slate-300');
+                viewP.classList.remove('hidden'); viewG.classList.remove('flex'); viewG.classList.add('hidden');
+                drawCanvas();
             }
         }
 
@@ -416,187 +365,145 @@
             const outColor = CONFIG[activeOutput].color;
             const presetData = PRESETS[activePreset];
 
-            // Update Info Panel
             document.getElementById('preset-name').innerText = presetData.name;
-            document.getElementById('preset-desc').innerText = presetData.desc[activeOutput];
-            document.getElementById('science-text').innerText = presetData.science[activeOutput];
+            document.getElementById('preset-desc').innerText = presetData.desc;
             
-            const badge = document.getElementById('mode-badge');
-            badge.innerText = CONFIG[activeOutput].name;
-            badge.style.color = outColor;
-            badge.style.borderColor = outColor;
+            // Build simple explanation text
+            let explain = `Using ${CONFIG[activeOutput].base.length + presetData.mods.length + 2} active bands (Pro Mode). Phase coherent.`;
+            document.getElementById('science-text').innerText = explain;
             
+            document.getElementById('mode-badge').innerText = CONFIG[activeOutput].name;
+            document.getElementById('mode-badge').style.color = outColor;
+            document.getElementById('mode-badge').style.borderColor = outColor;
             document.getElementById('bg-glow').style.backgroundColor = outColor;
             document.getElementById('bg-blob').style.backgroundColor = outColor;
-            document.getElementById('info-icon').style.color = outColor;
 
-            // Get computed data (with Tinnitus applied)
             const eqData = getComputedEQ();
+            
+            // Preamp output
+            document.getElementById('preamp-value').innerText = eqData.preamp.toFixed(1) + ' dB';
 
-            // Update Sliders (Graphic)
-            FREQUENCIES.forEach(freq => {
-                const val = eqData.graphicBands[freq];
-                const fill = document.getElementById(`fill-${freq}`);
-                const text = document.getElementById(`val-${freq}`);
+            // 15-Band Sliders update
+            Object.keys(eqData.graphicBands).forEach(label => {
+                const bandInfo = eqData.graphicBands[label];
+                const fill = document.getElementById(`fill-${label}`);
+                const text = document.getElementById(`val-${label}`);
                 
-                text.innerText = (val > 0 ? '+' : '') + val + 'dB';
+                // Round to nearest 0.5 for realistic UI display on DMP-A6
+                let roundedGain = Math.round(bandInfo.gain * 2) / 2;
+                text.innerText = (roundedGain > 0 ? '+' : '') + roundedGain.toFixed(1);
                 
-                // If it's the 8k band, color it red to signify safety notch
-                if (freq === '8k') {
-                     fill.style.backgroundColor = '#ef4444'; // Red-500
+                // Color bands near the tinnitus notches red (6.3k, 10k, 16k)
+                if ([6300, 10000, 16000].includes(bandInfo.freq) && roundedGain < -1) {
+                     fill.style.backgroundColor = '#ef4444'; 
                 } else {
                      fill.style.backgroundColor = outColor;
                 }
 
-                // Calculate height and position based on -12dB to +12dB range
-                // Math: 12dB is max (50% from center). 
-                const percentage = Math.abs(val) / 12 * 50;
+                const percentage = Math.min(Math.abs(bandInfo.gain) / 8 * 50, 50); // +/- 8dB visual scale
                 fill.style.height = `${percentage}%`;
                 
-                if (val >= 0) {
+                if (bandInfo.gain >= 0) {
                     fill.style.bottom = '50%';
-                    fill.style.borderTopLeftRadius = '9999px';
-                    fill.style.borderTopRightRadius = '9999px';
-                    fill.style.borderBottomLeftRadius = '0';
-                    fill.style.borderBottomRightRadius = '0';
+                    fill.style.borderTopLeftRadius = '9999px'; fill.style.borderTopRightRadius = '9999px';
+                    fill.style.borderBottomLeftRadius = '0'; fill.style.borderBottomRightRadius = '0';
                 } else {
                     fill.style.bottom = `${50 - percentage}%`;
-                    fill.style.borderTopLeftRadius = '0';
-                    fill.style.borderTopRightRadius = '0';
-                    fill.style.borderBottomLeftRadius = '9999px';
-                    fill.style.borderBottomRightRadius = '9999px';
+                    fill.style.borderTopLeftRadius = '0'; fill.style.borderTopRightRadius = '0';
+                    fill.style.borderBottomLeftRadius = '9999px'; fill.style.borderBottomRightRadius = '9999px';
                 }
             });
 
-            // Update PEQ Table
+            // PEQ Table Update
             const tbody = document.getElementById('peq-table-body');
-            tbody.innerHTML = ''; // Clear existing
-            
+            tbody.innerHTML = ''; 
             eqData.peqBands.forEach(band => {
-                const isTinnitus = band.freq === TINNITUS_FREQ;
+                const isTinnitus = band.freq === NOTCH_1.freq || band.freq === NOTCH_2.freq;
                 const tr = document.createElement('tr');
                 tr.className = `peq-row border-b border-slate-800 ${isTinnitus ? 'text-red-400 font-bold bg-red-950/20' : ''}`;
-                
                 tr.innerHTML = `
                     <td class="px-4 py-2">${band.band}</td>
                     <td class="px-4 py-2">${band.type}</td>
                     <td class="px-4 py-2">${band.freq} Hz</td>
                     <td class="px-4 py-2">${(band.gain > 0 ? '+' : '') + band.gain.toFixed(1)} dB</td>
                     <td class="px-4 py-2">${band.q.toFixed(2)}</td>
-                    <td class="px-4 py-2 text-xs truncate max-w-[150px] opacity-70">${band.purpose}</td>
+                    <td class="px-4 py-2 text-xs truncate max-w-[150px] opacity-70">${band.purp}</td>
                 `;
                 tbody.appendChild(tr);
             });
 
-            // Update Canvas
             if(currentView === 'parametric') drawCanvas();
         }
 
+        // --- 5. CANVAS RENDERER ---
         function drawCanvas() {
             const canvas = document.getElementById('eq-canvas');
             const ctx = canvas.getContext('2d');
+            const dpr = window.devicePixelRatio || 1;
+            const rect = canvas.parentElement.getBoundingClientRect();
             
-            // Set actual canvas resolution to match display size
-            canvas.width = canvas.parentElement.clientWidth;
-            canvas.height = canvas.parentElement.clientHeight;
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            ctx.scale(dpr, dpr);
             
-            const w = canvas.width;
-            const h = canvas.height;
+            const w = rect.width;
+            const h = rect.height;
             const outColor = CONFIG[activeOutput].color;
 
-            // Clear
             ctx.clearRect(0, 0, w, h);
-
-            // Draw center line (0dB)
-            ctx.strokeStyle = '#334155'; // slate-700
-            ctx.lineWidth = 1;
-            ctx.setLineDash([5, 5]);
-            ctx.beginPath();
-            ctx.moveTo(0, h/2);
-            ctx.lineTo(w, h/2);
-            ctx.stroke();
-            ctx.setLineDash([]); // reset
+            ctx.strokeStyle = '#334155'; ctx.lineWidth = 1; ctx.setLineDash([5, 5]);
+            ctx.beginPath(); ctx.moveTo(0, h/2); ctx.lineTo(w, h/2); ctx.stroke(); ctx.setLineDash([]);
 
             const eqData = getComputedEQ().peqBands;
             if (eqData.length === 0) return;
 
-            // X scale maps log roughly 20Hz to 20kHz
-            const minFreq = 20;
-            const maxFreq = 20000;
-            const getX = (freq) => {
-                return (Math.log10(freq) - Math.log10(minFreq)) / (Math.log10(maxFreq) - Math.log10(minFreq)) * w;
-            };
+            const minF = 20, maxF = 20000;
+            const getX = (f) => (Math.log10(f) - Math.log10(minF)) / (Math.log10(maxF) - Math.log10(minF)) * w;
+            const getY = (g) => h/2 - (g / 10) * (h/2) * 0.9; // Scale mapped to +/- 10dB
 
-            // Y scale maps +12dB to -12dB
-            const getY = (gain) => {
-                return h/2 - (gain / 12) * (h/2) * 0.8; // 0.8 keeps it slightly away from absolute edge
-            };
-
-            // Draw the curve
-            ctx.beginPath();
-            ctx.moveTo(0, h/2);
-
-            // Generate a smooth curve by stepping through frequencies
-            ctx.strokeStyle = outColor;
-            ctx.lineWidth = 3;
-            ctx.lineJoin = 'round';
-            ctx.lineCap = 'round';
-            
-            // To simulate the curve visually, we sort bands and draw lines between them, 
-            // curving them slightly. True PEQ visualization requires complex transfer math, 
-            // but this visualizer gives a stylistic representation.
-            
-            ctx.beginPath();
-            ctx.moveTo(0, getY(0));
-            
-            for(let i = 0; i < eqData.length; i++) {
-                let current = eqData[i];
-                let x = getX(current.freq);
-                let y = getY(current.gain);
-                
-                // If it's the tinnitus notch, make it sharp
-                if (current.freq === TINNITUS_FREQ) {
-                    ctx.lineTo(x, y);
-                } else {
-                    // Soften standard peaks
-                    let prevX = i === 0 ? 0 : getX(eqData[i-1].freq);
-                    let prevY = i === 0 ? getY(0) : getY(eqData[i-1].gain);
-                    let cpX = prevX + (x - prevX) / 2;
-                    ctx.bezierCurveTo(cpX, prevY, cpX, y, x, y);
-                }
+            // Map Curve
+            const pts = [];
+            for (let i = 0; i <= 300; i++) {
+                const x = (i / 300) * w;
+                const f = Math.pow(10, Math.log10(minF) + (x / w) * (Math.log10(maxF) - Math.log10(minF)));
+                pts.push({ x: x, y: getY(getGainAtFreq(f, eqData)) });
             }
-            
-            // Finish line to right edge
-            ctx.lineTo(w, getY(0));
-            ctx.stroke();
 
-            // Draw points
-            eqData.forEach(band => {
-                let x = getX(band.freq);
-                let y = getY(band.gain);
+            // Fill
+            ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y);
+            for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+            ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath();
+            const grad = ctx.createLinearGradient(0, 0, 0, h);
+            grad.addColorStop(0, outColor + '60'); grad.addColorStop(1, outColor + '00');
+            ctx.fillStyle = grad; ctx.fill();
+
+            // Stroke
+            ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y);
+            for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+            ctx.strokeStyle = outColor; ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.stroke();
+
+            // Control Points
+            eqData.forEach(b => {
+                let x = getX(b.freq), y = getY(getGainAtFreq(b.freq, eqData));
+                const isT = b.freq === NOTCH_1.freq || b.freq === NOTCH_2.freq;
                 
-                ctx.beginPath();
-                ctx.arc(x, y, 4, 0, Math.PI * 2);
+                ctx.beginPath(); ctx.moveTo(x, h/2); ctx.lineTo(x, y);
+                ctx.strokeStyle = isT ? '#ef444450' : outColor + '30'; ctx.lineWidth = 1; ctx.stroke();
                 
-                // Highlight the safety notch point
-                if(band.freq === TINNITUS_FREQ) {
-                    ctx.fillStyle = '#ef4444'; // Red
-                    ctx.strokeStyle = '#fff';
-                } else {
-                    ctx.fillStyle = '#0f172a'; // BG color
-                    ctx.strokeStyle = outColor;
+                ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2);
+                ctx.fillStyle = isT ? '#ef4444' : '#0f172a'; ctx.strokeStyle = isT ? '#fff' : outColor;
+                ctx.fill(); ctx.lineWidth = 2; ctx.stroke();
+
+                if(isT) {
+                    ctx.beginPath(); ctx.arc(x, y, 10, 0, Math.PI * 2);
+                    ctx.strokeStyle = '#ef444480'; ctx.lineWidth = 1.5; ctx.stroke();
                 }
-                
-                ctx.fill();
-                ctx.lineWidth = 2;
-                ctx.stroke();
             });
         }
 
-        // Boot
         window.onload = init;
-
     </script>
 </body>
 </html>
+
 
